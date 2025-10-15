@@ -18,23 +18,23 @@ import type { GenerationStep } from './types/index';
 
 // ----------------------------- lazy registry + smart preload -----------------------------
 const Lazy = {
-  HomeScreen: lazy(() => import('./components/HomeScreen')),
-  ControlPanel: lazy(() => import('./components/ControlPanel')),
-  LeftDock: lazy(() => import('./components/LeftDock')),
-  BookletDisplay: lazy(() => import('./components/BookletDisplay')),
-  PublishingDashboard: lazy(() => import('./components/PublishingDashboard')),
-  GrowthToolsModal: lazy(() => import('./components/GrowthToolsModal')),
+  HomeScreen: lazy(() => import('../features/home/components/HomeScreen')),
+  ControlPanel: lazy(() => import('../features/builder/components/ControlPanel')),
+  LeftDock: lazy(() => import('../features/builder/components/LeftDock')),
+  BookletDisplay: lazy(() => import('../features/output/components/BookletDisplay')),
+  PublishingDashboard: lazy(() => import('../features/dashboard/components/PublishingDashboard')),
+  GrowthToolsModal: lazy(() => import('../features/dashboard/components/GrowthToolsModal')),
   Starfield: lazy(() => import('./components/Starfield')),
 } as const;
 
 type LazyKey = keyof typeof Lazy;
 
 const preloadMap: Partial<Record<LazyKey, () => void>> = {
-  ControlPanel: () => void import('./components/ControlPanel'),
-  LeftDock: () => void import('./components/LeftDock'),
-  BookletDisplay: () => void import('./components/BookletDisplay'),
-  PublishingDashboard: () => void import('./components/PublishingDashboard'),
-  GrowthToolsModal: () => void import('./components/GrowthToolsModal'),
+  ControlPanel: () => void import('../features/builder/components/ControlPanel'),
+  LeftDock: () => void import('../features/builder/components/LeftDock'),
+  BookletDisplay: () => void import('../features/output/components/BookletDisplay'),
+  PublishingDashboard: () => void import('../features/dashboard/components/PublishingDashboard'),
+  GrowthToolsModal: () => void import('../features/dashboard/components/GrowthToolsModal'),
 };
 
 /** Idle preload with safe fallback, returns a cancel function */
@@ -329,8 +329,8 @@ const App: React.FC = () => {
   useEffect(() => {
     const cancel = requestIdle(() => {
       void Promise.allSettled([
-        import('./components/PublishingDashboard'),
-        import('./components/GrowthToolsModal'),
+        import('../features/dashboard/components/PublishingDashboard'),
+        import('../features/dashboard/components/GrowthToolsModal'),
       ]);
     }, 600);
     return cancel;
