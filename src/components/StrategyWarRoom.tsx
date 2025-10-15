@@ -3,6 +3,7 @@
 
 import React, { memo, useMemo } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
+
 import { PsychologistIcon, SeoIcon, DesignerIcon, AudienceIcon, TrendIcon } from './Icons';
 
 interface StrategyWarRoomProps {

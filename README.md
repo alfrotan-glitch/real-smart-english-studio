@@ -10,15 +10,14 @@ View your app in AI Studio: https://ai.studio/apps/drive/1UCF3Jw8EmnUZoWx5ip3SHH
 
 ## Run Locally
 
-**Prerequisites:**  Node.js
-
+**Prerequisites:** Node.js
 
 1. Install dependencies:
    `npm install`
 2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
 3. Run the app:
    `npm run dev`
-2. Copy `.env.local.example` to `.env.local` and set the API key(s):
+4. Copy `.env.local.example` to `.env.local` and set the API key(s):
    - `VITE_GEMINI_API_KEY=your_api_key_here`
    - `VITE_GOOGLE_GENAI_API_KEY=your_api_key_here`
 
@@ -30,10 +29,10 @@ A small helper script to run common tasks locally.
 
 Examples:
 
- - Show project status: `npm run bot:status`
- - Start dev server: `npm run bot:dev` (same as `npm run dev`)
- - Build for production: `npm run bot:build`
- - Typecheck: `npm run bot:typecheck`
+- Show project status: `npm run bot:status`
+- Start dev server: `npm run bot:dev` (same as `npm run dev`)
+- Build for production: `npm run bot:build`
+- Typecheck: `npm run bot:typecheck`
 
 Or run `npm run bot help` for available commands.
 
@@ -43,7 +42,7 @@ To set up the proxy server, follow these steps:
 
 1. Ensure you have the necessary environment variables set in your `.env.local` file.
 2. Start the proxy server using:
-    `npm run start:proxy`
+   `npm run start:proxy`
 3. Make sure to configure your API requests to point to the proxy server endpoint.
 
 For dotenv usage, ensure that your `.env.local` file contains all required keys and values.

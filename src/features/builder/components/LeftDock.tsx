@@ -2,7 +2,9 @@
 // Clean, accessible, and aligned with the rest of the UI system.
 
 import React, { memo, useCallback, useId, useMemo, useRef, useState } from 'react';
-import { useAppStore } from '../store/appStore';
+
+import { useAppStore } from '../../../store/appStore';
+
 import {
   TrashIcon,
   UploadIcon,
@@ -11,9 +13,9 @@ import {
   PlusCircleIcon,
   XCircleIcon,
   DnaIcon,
-} from './Icons';
-import { DnaSection, InputField, TextareaField } from './FormControls';
-import PrismCard from './PrismCard';
+} from '../../../components/Icons';
+import { DnaSection, InputField, TextareaField } from '../../../components/FormControls';
+import PrismCard from '../../../components/PrismCard';
 
 /* =========================
    Utils

@@ -11,10 +11,11 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { GenerateIcon } from './components/Icons';
-import Toast from './components/Toast';
-import { useAppStore } from './store/appStore';
-import type { GenerationStep } from './types/index';
+
+import { GenerateIcon } from '../components/Icons';
+import Toast from '../components/Toast';
+import { useAppStore } from '../store/appStore';
+import type { GenerationStep } from '../types/index';
 
 // ----------------------------- lazy registry + smart preload -----------------------------
 const Lazy = {
@@ -24,7 +25,7 @@ const Lazy = {
   BookletDisplay: lazy(() => import('../features/output/components/BookletDisplay')),
   PublishingDashboard: lazy(() => import('../features/dashboard/components/PublishingDashboard')),
   GrowthToolsModal: lazy(() => import('../features/dashboard/components/GrowthToolsModal')),
-  Starfield: lazy(() => import('./components/Starfield')),
+  Starfield: lazy(() => import('../components/Starfield')),
 } as const;
 
 type LazyKey = keyof typeof Lazy;
@@ -368,7 +369,7 @@ const App: React.FC = () => {
     if (!el) return;
     const rect = el.getBoundingClientRect();
     spawnParticles(rect);
-  }, [generateContent, prefersReducedMotion, spawnParticles]);
+  }, [generateContent, prefersReducedMotion, spawnParticles, setCurrentScreen]);
 
   // Keyboard shortcuts: g => generate, o => toggle output, b => builder
   useEffect(() => {
@@ -466,9 +467,11 @@ const App: React.FC = () => {
               <React.Suspense fallback={<div className="p-6">Loading output…</div>}>
                 {/* Lazy load StudioOutput to avoid bundle bloat */}
                 <React.Suspense fallback={null}>
-                  {/* eslint-disable-next-line @typescript-eslint/ban-ts-comment */}
+                  {}
                   {/* @ts-ignore */}
-                  {React.createElement(React.lazy(() => import('./components/StudioOutput')))}
+                  {React.createElement(
+                    React.lazy(() => import('../features/output/components/StudioOutput'))
+                  )}
                 </React.Suspense>
               </React.Suspense>
             ) : (

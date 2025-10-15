@@ -2,6 +2,7 @@
 // Unified, low-noise icon factory. Consistent defaults, tree-shake friendly.
 
 import React, { memo } from 'react';
+
 import { IconShell } from './IconShell';
 
 type IconProps = React.SVGProps<SVGSVGElement>;

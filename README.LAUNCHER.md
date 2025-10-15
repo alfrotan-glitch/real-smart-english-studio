@@ -15,6 +15,7 @@ npm run launch
 ```
 
 Notes:
+
 - The launcher waits for the Vite dev server on port 5173 by default and then opens http://localhost:5173 in your default browser.
 - If you prefer, run the two servers separately:
 

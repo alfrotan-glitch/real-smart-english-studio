@@ -2,8 +2,10 @@
 // Final, production-grade. React 19 / TS5 / Vite 7. ESM-only. English-only inside code.
 
 import React, { useEffect, useMemo, useRef, useState, useCallback, memo } from 'react';
-import { useAppStore } from '../store/appStore';
-import { CheckCircleIcon, TrendIcon, CopyIcon, RefreshIcon } from './Icons';
+
+import { useAppStore } from '../../../store/appStore';
+
+import { CheckCircleIcon, TrendIcon, CopyIcon, RefreshIcon } from '../../../components/Icons';
 
 type Conn = 'disconnected' | 'connected';
 type Upload = 'idle' | 'uploading' | 'complete';

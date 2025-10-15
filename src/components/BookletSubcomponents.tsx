@@ -2,6 +2,7 @@
 // Final, production-grade. React 19 / TS5 / Vite 7. ESM-only. English-only inside code.
 
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
+
 import { useAppStore } from '../store/appStore';
 import type { Tab } from '../types';
 import type { TTSChunk } from '../utils/ttsPrep';

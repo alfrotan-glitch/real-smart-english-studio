@@ -60,8 +60,12 @@ async function main() {
 
   // Cleanup on signals
   const cleanup = () => {
-    try { server.kill(); } catch {}
-    try { vite.kill(); } catch {}
+    try {
+      server.kill();
+    } catch {}
+    try {
+      vite.kill();
+    } catch {}
     process.exit(0);
   };
   process.on('SIGINT', cleanup);

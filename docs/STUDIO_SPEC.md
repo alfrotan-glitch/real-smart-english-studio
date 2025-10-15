@@ -87,8 +87,8 @@
   "builder": {
     "layout": { "grid": 12, "left": 8, "right": 4, "maxWidth": 1200 },
     "steps": [
-      { "id": "identity", "required": ["channelName","audience"] },
-      { "id": "lesson", "required": ["level","topic"] },
+      { "id": "identity", "required": ["channelName", "audience"] },
+      { "id": "lesson", "required": ["level", "topic"] },
       { "id": "hosts", "required": ["host1"] },
       { "id": "style", "required": ["podcastStyle"] },
       { "id": "production" },
@@ -102,13 +102,29 @@
   },
   "output": {
     "layout": { "left": 3, "center": 7, "right": 2, "resizable": true, "fullscreen": true },
-    "assets": ["booklet","pdf","script","srt","vtt","seo","cover","thumbs","audio","video"],
+    "assets": [
+      "booklet",
+      "pdf",
+      "script",
+      "srt",
+      "vtt",
+      "seo",
+      "cover",
+      "thumbs",
+      "audio",
+      "video"
+    ],
     "viewer": {
-      "pdf": { "fit": ["width","page"], "zoom": [100,125,150,200], "thumbnails": true, "lazyPages": true },
+      "pdf": {
+        "fit": ["width", "page"],
+        "zoom": [100, 125, 150, 200],
+        "thumbnails": true,
+        "lazyPages": true
+      },
       "text": { "columns": 2, "wrap": "65ch" },
       "media": { "controls": true }
     },
-    "actions": ["download","copyLink","openInNewTab","share","regeneratePartial"]
+    "actions": ["download", "copyLink", "openInNewTab", "share", "regeneratePartial"]
   }
 }
 ```

@@ -35,10 +35,14 @@ const status = async () => {
   for (const s of Object.keys(pkg.scripts || {})) console.log('  ', s);
   console.log('\nTop dependencies:');
   const deps = pkg.dependencies || {};
-  Object.keys(deps).slice(0, 20).forEach((d) => console.log('  ', d, deps[d]));
+  Object.keys(deps)
+    .slice(0, 20)
+    .forEach((d) => console.log('  ', d, deps[d]));
   console.log('\nDevDependencies:');
   const dev = pkg.devDependencies || {};
-  Object.keys(dev).slice(0, 20).forEach((d) => console.log('  ', d, dev[d]));
+  Object.keys(dev)
+    .slice(0, 20)
+    .forEach((d) => console.log('  ', d, dev[d]));
 };
 
 (async () => {

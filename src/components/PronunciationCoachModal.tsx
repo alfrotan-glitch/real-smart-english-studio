@@ -2,9 +2,11 @@
 // Accessible, focus-trapped, SSR-safe, and consistent with UI system.
 
 import React, { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { MicrophoneIcon, SpinnerIcon, StopIcon, CheckCircleIcon, XCircleIcon } from './Icons';
+
 import { useSpeechRecognition } from '../hooks/useTextToSpeech';
 import { analyzePronunciation, type PronunciationFeedback } from '../services/geminiService';
+
+import { MicrophoneIcon, SpinnerIcon, StopIcon, CheckCircleIcon, XCircleIcon } from './Icons';
 
 interface PronunciationCoachModalProps {
   isOpen: boolean;
@@ -44,15 +46,13 @@ const PronunciationCoachModal: React.FC<PronunciationCoachModalProps> = ({
       setError(null);
       try {
         const analysis = await analyzePronunciation(originalText, result);
-        // defensively clamp to 0..100
-        setFeedback((prev) => ({
+        setFeedback({
           ...analysis,
           overallScore: clamp100(analysis?.overallScore ?? 0),
           mispronouncedWords: analysis?.mispronouncedWords ?? [],
           positivePoints: analysis?.positivePoints ?? [],
-        }));
-      } catch (e) {
-        console.error(e);
+        });
+      } catch {
         setError('Could not analyze pronunciation. Please try again.');
       } finally {
         setIsAnalyzing(false);
@@ -66,7 +66,20 @@ const PronunciationCoachModal: React.FC<PronunciationCoachModalProps> = ({
     onError: (err) => setError(`Speech recognition error: ${err}`),
   });
 
-  // modal lifecycle
+  // Define callbacks before any early return (Hooks must run unconditionally).
+  const stopIfListening = useCallback(() => {
+    if (isListening) stopListening();
+  }, [isListening, stopListening]);
+
+  const handleDismiss = useCallback(() => {
+    stopIfListening();
+    onClose();
+  }, [stopIfListening, onClose]);
+
+  const handleBackdrop = handleDismiss;
+  const handleCloseButton = handleDismiss;
+
+  // Modal lifecycle
   useEffect(() => {
     if (!isOpen) return;
 
@@ -74,11 +87,9 @@ const PronunciationCoachModal: React.FC<PronunciationCoachModalProps> = ({
 
     previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
 
-    // lock scroll
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // focus first focusable
     const container = containerRef.current;
     const focusables = container ? getFocusable(container) : [];
     (focusables[0] ?? container)?.focus?.();
@@ -86,7 +97,7 @@ const PronunciationCoachModal: React.FC<PronunciationCoachModalProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        if (isListening) stopListening();
+        stopIfListening();
         onClose();
         return;
       }
@@ -111,19 +122,9 @@ const PronunciationCoachModal: React.FC<PronunciationCoachModalProps> = ({
       document.body.style.overflow = prevOverflow;
       previouslyFocusedRef.current?.focus?.();
     };
-  }, [isOpen, onClose, resetState, isListening, stopListening]);
+  }, [isOpen, onClose, resetState, stopIfListening]);
 
   if (!isOpen) return null;
-
-  const handleBackdrop = useCallback(() => {
-    if (isListening) stopListening();
-    onClose();
-  }, [isListening, stopListening, onClose]);
-
-  const handleCloseButton = useCallback(() => {
-    if (isListening) stopListening();
-    onClose();
-  }, [isListening, stopListening, onClose]);
 
   const scoreColor = feedback
     ? feedback.overallScore >= 80
@@ -221,7 +222,6 @@ const PronunciationCoachModal: React.FC<PronunciationCoachModalProps> = ({
             </div>
           )}
 
-          {/* Feedback */}
           {isAnalyzing && (
             <div className="flex flex-col items-center justify-center p-8 text-center">
               <SpinnerIcon className="w-12 h-12" />

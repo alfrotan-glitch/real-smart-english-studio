@@ -1,7 +1,8 @@
 // src/index.tsx
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import App from './App';
+
+import App from './app/AppShell';
 
 // Ensure root container exists
 const container = document.getElementById('root');

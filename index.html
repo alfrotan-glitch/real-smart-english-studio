@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" class="dark">
   <head>
     <meta charset="utf-8" />
@@ -15,7 +15,10 @@
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1020" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta property="og:title" content="Real Smart English Studio" />
-    <meta property="og:description" content="Create ESL monologues and podcasts with AI precision." />
+    <meta
+      property="og:description"
+      content="Create ESL monologues and podcasts with AI precision."
+    />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -41,7 +44,7 @@
         /* readable base scale */
         font-size: 16px;
         --ui-bg: #0b1020;
-        --ui-surface: rgba(255,255,255,0.03);
+        --ui-surface: rgba(255, 255, 255, 0.03);
         --text-primary: #e6eef8;
         --text-secondary: #9fb0c2;
         --brand-from: #6f7cff;
@@ -49,16 +52,31 @@
         --focus-ring: 3px;
       }
 
-      html, body { height: 100%; }
-      body { -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
 
       /* Respect prefers-reduced-motion globally */
       @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+          scroll-behavior: auto !important;
+        }
       }
 
       /* Focus styles for keyboard users (use :focus-visible when available) */
-      :focus { outline: none; }
+      :focus {
+        outline: none;
+      }
       :focus-visible {
         outline: var(--focus-ring) solid rgba(95, 165, 255, 0.95);
         outline-offset: 2px;
@@ -66,17 +84,44 @@
       }
 
       /* Improve hit target sizes for interactive elements */
-      button, a, input, select, textarea { min-height: 40px; }
+      button,
+      a,
+      input,
+      select,
+      textarea {
+        min-height: 40px;
+      }
 
       /* Improve readable line-length for content areas */
-      .prose, .viewer-canvas, .paper { max-width: 900px; margin-left: auto; margin-right: auto; }
+      .prose,
+      .viewer-canvas,
+      .paper {
+        max-width: 900px;
+        margin-left: auto;
+        margin-right: auto;
+      }
 
       /* High-contrast utility for important labels */
-      .text-strong { color: var(--text-primary); font-weight: 600; }
-      .text-muted { color: var(--text-secondary); }
+      .text-strong {
+        color: var(--text-primary);
+        font-weight: 600;
+      }
+      .text-muted {
+        color: var(--text-secondary);
+      }
 
       /* Screen-reader only helper (aria-live container) */
-      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space:nowrap; border:0; }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
     </style>
     <!-- Styles + gradients + starfield remain identical -->
   </head>
@@ -99,21 +144,21 @@
     <script type="module" src="/src/index.tsx"></script>
 
     <script>
-      document.body.addEventListener("mousemove", (e) => {
+      document.body.addEventListener('mousemove', (e) => {
         requestAnimationFrame(() => {
-          document.documentElement.style.setProperty("--mouse-x", e.clientX + "px");
-          document.documentElement.style.setProperty("--mouse-y", e.clientY + "px");
+          document.documentElement.style.setProperty('--mouse-x', e.clientX + 'px');
+          document.documentElement.style.setProperty('--mouse-y', e.clientY + 'px');
         });
       });
 
-      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-      if (mq.matches) document.documentElement.classList.add("page-hidden");
-      mq.addEventListener?.("change", (ev) => {
-        document.documentElement.classList.toggle("page-hidden", ev.matches);
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (mq.matches) document.documentElement.classList.add('page-hidden');
+      mq.addEventListener?.('change', (ev) => {
+        document.documentElement.classList.toggle('page-hidden', ev.matches);
       });
 
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/sw.js").catch(() => void 0);
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(() => void 0);
       }
     </script>
     <script>

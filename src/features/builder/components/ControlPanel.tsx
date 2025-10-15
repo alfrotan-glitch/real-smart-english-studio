@@ -2,13 +2,14 @@
 // Final, production-grade. React 19 / TS5 / Vite 7. ESM-only. English-only inside code.
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+
 import {
   LanguageLevel,
   PodcastStyle,
   PodcastMode,
   MonologueStyle,
   TeachingTechnique,
-} from '../types';
+} from '../../../types';
 import type {
   PodcastPacing,
   PodcastInformality,
@@ -17,11 +18,12 @@ import type {
   HookStyle,
   PodcastDuration,
   Tab,
-} from '../types';
-import { useAppStore } from '../store/appStore';
-import { suggestTopics } from '../services/geminiService';
-import { PRESETS } from '../services/promptService';
-import { DailyScriptMode } from '../types/dailyScript';
+} from '../../../types';
+import { useAppStore } from '../../../store/appStore';
+import { suggestTopics } from '../../../services/geminiService';
+import { PRESETS } from '../../../services/promptService';
+import { DailyScriptMode } from '../../../types/dailyScript';
+import { srtToPlainText } from '../../../utils/srt';
 
 import {
   SuggestIcon,
@@ -32,10 +34,15 @@ import {
   SpinnerIcon,
   PlusCircleIcon,
   DnaIcon,
-} from './Icons';
-import { Divider, ToggleRow, InputField, TextareaField, SelectField } from './FormControls';
-import PrismCard from './PrismCard';
-import { srtToPlainText } from '../utils/srt';
+} from '../../../components/Icons';
+import {
+  Divider,
+  ToggleRow,
+  InputField,
+  TextareaField,
+  SelectField,
+} from '../../../components/FormControls';
+import PrismCard from '../../../components/PrismCard';
 
 /* ===============================
    Helpers
@@ -675,7 +682,10 @@ const ControlPanel: React.FC = () => {
               label="Engine Mode"
               value={dailyScriptMode}
               onChange={(v) => setDailyScriptMode(v as DailyScriptMode)}
-              options={Object.values(DailyScriptMode).map((m) => ({ value: m, label: m }))}
+              options={(Object.values(DailyScriptMode) as string[]).map((m) => ({
+                value: m,
+                label: m,
+              }))}
               disabled={!isDailyScriptEngineEnabled}
             />
           </div>

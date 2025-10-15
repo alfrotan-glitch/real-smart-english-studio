@@ -1,7 +1,9 @@
 // components/GenerationCouncilView.tsx
 import React, { memo, useEffect, useMemo, useRef } from 'react';
+
 import { useAppStore } from '../store/appStore';
 import type { SectionKey } from '../types/index';
+
 import { StorytellerIcon, EducatorIcon, WriterIcon, DirectorIcon, ProducerIcon } from './Icons';
 
 /* =========================

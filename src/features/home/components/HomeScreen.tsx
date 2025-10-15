@@ -2,7 +2,9 @@
 // Minimal re-renders, a11y-forward, store-aligned.
 
 import React, { memo, useCallback, useMemo } from 'react';
-import { useAppStore } from '../store/appStore';
+
+import { useAppStore } from '../../../store/appStore';
+
 import {
   PlusCircleIcon,
   SparklesIcon,
@@ -11,7 +13,7 @@ import {
   Cog6ToothIcon,
   SunIcon,
   InformationCircleIcon,
-} from './Icons';
+} from '../../../components/Icons';
 
 /* =========================
    Presentational pieces

@@ -7,6 +7,13 @@ import type { Components } from 'react-markdown';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 
+import { generateGlossary } from '../../../services/geminiService';
+import { usePodcastPlayer, type DialogueLine } from '../../../hooks/usePodcastPlayer';
+import { useAppStore } from '../../../store/appStore';
+import { LEVELS, type LevelId } from '../../../types/levelConfig';
+import { prepPodcastForTTS, type TTSChunk } from '../../../utils/ttsPrep';
+import { PodcastMode } from '../../../types';
+
 import {
   ErrorIcon,
   InfoIcon,
@@ -20,17 +27,11 @@ import {
   SpeakerIcon,
   ElevenLabsIcon,
   SpinnerIcon,
-} from './Icons';
-
-import { generateGlossary } from '../services/geminiService';
-import InteractiveQuiz, { type QuizData } from './InteractiveQuiz';
-import InteractiveExercises, { type ExerciseData } from './InteractiveExercises';
-import { usePodcastPlayer, type DialogueLine } from '../hooks/usePodcastPlayer';
-import { useAppStore } from '../store/appStore';
-import PronunciationCoachModal from './PronunciationCoachModal';
-import { LEVELS, type LevelId } from '../types/levelConfig';
-import { prepPodcastForTTS, type TTSChunk } from '../utils/ttsPrep';
-import GenerationCouncilView from './GenerationCouncilView';
+} from '../../../components/Icons';
+import InteractiveQuiz, { type QuizData } from '../../../components/InteractiveQuiz';
+import InteractiveExercises, { type ExerciseData } from '../../../components/InteractiveExercises';
+import PronunciationCoachModal from '../../../components/PronunciationCoachModal';
+import GenerationCouncilView from '../../../components/GenerationCouncilView';
 import {
   TabButton,
   VoiceSelector,
@@ -40,8 +41,7 @@ import {
   ActionButton,
   ExportMenu,
   InteractionToolbar,
-} from './BookletSubcomponents';
-import { PodcastMode } from '../types';
+} from '../../../components/BookletSubcomponents';
 
 const themes: Record<string, string> = {
   Modern:
@@ -488,7 +488,6 @@ const BookletDisplay: React.FC = () => {
         const text = `Page ${i} of ${pageCount}`;
         // typings are loose in jsPDF for this call
         const textWidth =
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (pdf.getStringUnitWidth(text) * (pdf.getFontSize() as any)) /
           (pdf as any).internal.scaleFactor;
         pdf.text(text, pdfWidth - margin - textWidth, pdfHeight - margin / 2);
@@ -590,7 +589,6 @@ const BookletDisplay: React.FC = () => {
   // Markdown custom renderers: interactive JSON blocks and illustrations
   const markdownComponents = useMemo<Components>(
     () => ({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       code({ inline, className, children, ...props }: any) {
         const clz = typeof className === 'string' ? className : '';
         const match = /language-json:(quiz|exercises)/.exec(clz);

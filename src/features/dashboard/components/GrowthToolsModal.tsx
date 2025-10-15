@@ -1,8 +1,10 @@
 // components/GrowthToolsModal.tsx — Accessible, copy-friendly, resilient
 import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { useAppStore } from '../store/appStore';
-import { RocketIcon, SpinnerIcon } from './Icons';
+
+import { useAppStore } from '../../../store/appStore';
+
+import { RocketIcon, SpinnerIcon } from '../../../components/Icons';
 
 const GrowthToolsModal: React.FC = () => {
   const {

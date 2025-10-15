@@ -1,8 +1,10 @@
 import React, { useRef, useEffect } from 'react';
-import { useAppStore } from '../store/appStore';
-import StudioToolbar from './StudioToolbar';
-const PdfViewer = React.lazy(() => import('./PdfViewer'));
-import '../styles/studio.css';
+
+import { useAppStore } from '../../../store/appStore';
+
+import StudioToolbar from '../../../components/StudioToolbar';
+const PdfViewer = React.lazy(() => import('../../../components/PdfViewer'));
+import '../../../styles/studio.css';
 
 const PanelHeader: React.FC<{ title: string }> = ({ title }) => (
   <div className="px-4 py-2 border-b bg-glass/60 text-sm font-medium">{title}</div>

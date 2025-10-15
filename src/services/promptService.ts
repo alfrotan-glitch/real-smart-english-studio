@@ -18,7 +18,6 @@ import {
   type LearnerDNA,
   type Tab,
 } from '../types/index';
-
 import { LEVELS, type LevelId } from '../types/levelConfig'; // LEVELS is a runtime object
 
 /* ============================================================================

@@ -380,7 +380,6 @@ async function mapLimit<T, R>(
   let i = 0;
 
   const workers = new Array(Math.min(limit, arr.length)).fill(0).map(async () => {
-    // eslint-disable-next-line no-constant-condition
     while (true) {
       const idx = i++;
       if (idx >= arr.length) break;

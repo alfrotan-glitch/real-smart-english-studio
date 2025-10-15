@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import workerSrc from 'pdfjs-dist/build/pdf.worker.mjs?url';
+
+GlobalWorkerOptions.workerSrc = workerSrc;
 
 // Configure worker (use bundled worker)
 try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const pdfjsWorker = require('pdfjs-dist/build/pdf.worker.entry');
   GlobalWorkerOptions.workerSrc = pdfjsWorker;
 } catch (e) {
@@ -36,7 +38,7 @@ export default function PdfViewer({ url, fit = 'width' }: { url: string; fit?: '
         const batch = Math.min(doc.numPages, 50);
         for (let i = 1; i <= batch; i++) {
           // schedule slowly to avoid blocking
-          // eslint-disable-next-line @typescript-eslint/no-loop-func
+
           setTimeout(() => void renderThumbnail(doc, i), i * 60);
         }
       } catch (err) {
