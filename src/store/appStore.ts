@@ -71,7 +71,7 @@ type PerformanceHistory = {
 };
 
 export type AppState = {
-  currentScreen: 'home' | 'builder';
+  currentScreen: 'home' | 'builder' | 'output';
   level: LanguageLevel;
   topic: string;
   host1Persona: string;
@@ -170,7 +170,7 @@ export type AppState = {
 };
 
 export type AppActions = {
-  setCurrentScreen: (screen: 'home' | 'builder') => void;
+  setCurrentScreen: (screen: 'home' | 'builder' | 'output') => void;
   setLevel: (level: LanguageLevel) => void;
   setTopic: (topic: string) => void;
   setHost1Persona: (persona: string) => void;

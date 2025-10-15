@@ -212,58 +212,71 @@ const BuilderScreen = memo(function BuilderScreen({
     <div className="flex-grow flex flex-col">
       <main
         id="main"
-        className="flex-grow grid grid-cols-12 gap-6 p-6 h-full min-h-0"
+        className="flex-grow p-6 md:p-8 h-full min-h-0 w-full"
         role="main"
         tabIndex={-1}
       >
-        <aside className="col-span-12 lg:col-span-3 h-full overflow-y-auto relative">
-          <div className="absolute top-0 left-4 h-full w-px bg-gradient-to-b from-brand-from/0 via-brand-from/30 to-brand-from/0" />
-          <Suspense fallback={<div className="p-4 text-text-secondary">Loading tools…</div>}>
-            <Lazy.LeftDock />
-          </Suspense>
-        </aside>
+        <div className="builder-shell">
+          <div className="builder-card">
+            <div className="grid grid-cols-12 gap-6">
+              <aside className="col-span-12 lg:col-span-2 h-full overflow-y-auto relative builder-column">
+                <div className="absolute top-0 left-4 h-full w-px bg-gradient-to-b from-brand-from/0 via-brand-from/30 to-brand-from/0" />
+                <Suspense fallback={<div className="p-4 text-text-secondary">Loading tools…</div>}>
+                  <Lazy.LeftDock />
+                </Suspense>
+              </aside>
 
-        <div className="col-span-12 lg:col-span-4 flex flex-col h-full min-h-0">
-          <div className="flex-grow overflow-y-auto p-1" style={{ perspective: '1000px' }}>
-            <Suspense fallback={<div className="p-4 text-text-secondary">Loading panel…</div>}>
-              <Lazy.ControlPanel />
-            </Suspense>
-          </div>
-          <div className="flex-shrink-0 pt-6 relative">
-            <button
-              ref={ctaRef}
-              type="button"
-              onClick={onGenerate}
-              disabled={isLoading}
-              className="relative overflow-hidden w-full flex items-center justify-center px-6 py-3 border border-transparent text-lg font-semibold rounded-2xl shadow-panel text-white bg-gradient-to-r from-brand-from to-brand-to hover:from-brand-from/90 hover:to-brand-to/90 focus:outline-none focus:ring-4 focus:ring-brand-from/40 disabled:from-brand-from/50 disabled:to-brand-to/50 disabled:cursor-not-allowed transition-transform duration-200 transform hover:scale-[1.02] active:scale-[0.98] cta-sheen cta-pulse"
-              aria-busy={isLoading}
-              aria-live="polite"
-            >
-              <GenerateIcon className={`h-7 w-7 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-              <span>{buttonText}</span>
-            </button>
-
-            {!prefersReducedMotion &&
-              particles.map((p) => (
+              <div className="col-span-12 lg:col-span-8 flex flex-col h-full min-h-0">
                 <div
-                  key={p.id}
-                  className="particle"
-                  style={{ left: p.x, top: p.y, width: p.size, height: p.size }}
-                  aria-hidden="true"
-                />
-              ))}
+                  className="flex-grow overflow-y-auto p-2 md:p-4"
+                  style={{ perspective: '1000px' }}
+                >
+                  <Suspense
+                    fallback={<div className="p-4 text-text-secondary">Loading panel…</div>}
+                  >
+                    <Lazy.ControlPanel />
+                  </Suspense>
+                </div>
+                <div className="flex-shrink-0 pt-6 md:pt-8 relative">
+                  <button
+                    ref={ctaRef}
+                    type="button"
+                    onClick={onGenerate}
+                    disabled={isLoading}
+                    className="relative overflow-hidden w-full md:w-auto mx-auto flex items-center justify-center px-8 py-3 border border-transparent text-lg font-semibold rounded-2xl shadow-panel text-white bg-gradient-to-r from-brand-from to-brand-to hover:from-brand-from/90 hover:to-brand-to/90 focus:outline-none focus:ring-4 focus:ring-brand-from/40 disabled:from-brand-from/50 disabled:to-brand-to/50 disabled:cursor-not-allowed transition-transform duration-200 transform hover:scale-[1.02] active:scale-[0.98] cta-sheen cta-pulse"
+                    aria-busy={isLoading}
+                    aria-live="polite"
+                  >
+                    <GenerateIcon className={`h-7 w-7 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+                    <span>{buttonText}</span>
+                  </button>
+
+                  {!prefersReducedMotion &&
+                    particles.map((p) => (
+                      <div
+                        key={p.id}
+                        className="particle"
+                        style={{ left: p.x, top: p.y, width: p.size, height: p.size }}
+                        aria-hidden="true"
+                      />
+                    ))}
+                </div>
+              </div>
+
+              <section
+                className="col-span-12 lg:col-span-2 min-w-0 h-full relative builder-column builder-right-rail"
+                aria-label="Generated Content"
+              >
+                <div className="absolute top-0 right-4 h-full w-px bg-gradient-to-b from-accent/0 via-accent/30 to-accent/0" />
+                <Suspense
+                  fallback={<div className="p-6 text-text-secondary">Loading content…</div>}
+                >
+                  <Lazy.BookletDisplay />
+                </Suspense>
+              </section>
+            </div>
           </div>
         </div>
-
-        <section
-          className="col-span-12 lg:col-span-5 min-w-0 h-full relative"
-          aria-label="Generated Content"
-        >
-          <div className="absolute top-0 right-4 h-full w-px bg-gradient-to-b from-accent/0 via-accent/30 to-accent/0" />
-          <Suspense fallback={<div className="p-6 text-text-secondary">Loading content…</div>}>
-            <Lazy.BookletDisplay />
-          </Suspense>
-        </section>
       </main>
     </div>
   );
@@ -280,6 +293,7 @@ const App: React.FC = () => {
   const currentScreen = useAppStore((s) => s.currentScreen);
   const generationStep = useAppStore((s) => s.generationStep);
   const generateContent = useAppStore((s) => s.generateContent);
+  const setCurrentScreen = useAppStore((s) => s.setCurrentScreen);
   const isDailyScriptEngineEnabled = useAppStore((s) => s.isDailyScriptEngineEnabled);
 
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -346,6 +360,8 @@ const App: React.FC = () => {
   }, []);
 
   const handleGenerateClick = useCallback(() => {
+    // switch to Output Mode immediately so user sees the viewer and progress
+    setCurrentScreen('output');
     generateContent();
     if (prefersReducedMotion) return;
     const el = ctaRef.current;
@@ -353,6 +369,24 @@ const App: React.FC = () => {
     const rect = el.getBoundingClientRect();
     spawnParticles(rect);
   }, [generateContent, prefersReducedMotion, spawnParticles]);
+
+  // Keyboard shortcuts: g => generate, o => toggle output, b => builder
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'g' && !(e.target as HTMLElement)?.isContentEditable) {
+        e.preventDefault();
+        handleGenerateClick();
+      }
+      if (e.key === 'o') {
+        setCurrentScreen('output');
+      }
+      if (e.key === 'b') {
+        setCurrentScreen('builder');
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [handleGenerateClick, setCurrentScreen]);
 
   // autofocus main on builder entry
   useEffect(() => {
@@ -428,6 +462,15 @@ const App: React.FC = () => {
           >
             {currentScreen === 'home' ? (
               <Lazy.HomeScreen />
+            ) : currentScreen === 'output' ? (
+              <React.Suspense fallback={<div className="p-6">Loading output…</div>}>
+                {/* Lazy load StudioOutput to avoid bundle bloat */}
+                <React.Suspense fallback={null}>
+                  {/* eslint-disable-next-line @typescript-eslint/ban-ts-comment */}
+                  {/* @ts-ignore */}
+                  {React.createElement(React.lazy(() => import('./components/StudioOutput')))}
+                </React.Suspense>
+              </React.Suspense>
             ) : (
               <BuilderScreen
                 isLoading={isLoading}

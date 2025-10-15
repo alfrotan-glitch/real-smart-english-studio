@@ -245,6 +245,37 @@ app.post('/api/generateDailyScript', async (req, res) => {
   }
 });
 
+// Generic generation endpoint: accepts { prompt, model, systemInstruction, schema, responseMimeType }
+app.post('/api/generate', async (req, res) => {
+  try {
+    if (DEV_MOCK) {
+      // In mock mode return a helpful message so the frontend can continue to function.
+      return res.json({ text: `DEV_MOCK: no API key configured. Echoing prompt:\n${String(req.body.prompt).slice(0,200)}` });
+    }
+    if (!ai) return res.status(500).json({ error: 'AI client not initialized on server' });
+    const { prompt, model = 'gemini-2.5-flash', systemInstruction, schema, responseMimeType } = req.body || {};
+    const finalPrompt = prompt ?? (req.body.params ? String(req.body.params) : null);
+    if (!finalPrompt) return res.status(400).json({ error: 'missing prompt or params' });
+
+    const response = await ai.models.generateContent({
+      model,
+      contents: toContents(finalPrompt),
+      config: schema
+        ? {
+            systemInstruction: systemInstruction || undefined,
+            responseMimeType: responseMimeType || 'text/plain',
+            responseSchema: schema,
+          }
+        : undefined,
+    });
+
+    res.json({ text: (response?.text ?? '') });
+  } catch (e) {
+    console.error('generic generate failed', e);
+    res.status(500).json({ error: e?.message || String(e) });
+  }
+});
+
 // Validation endpoint to check an arbitrary DailyScript JSON payload against schema
 app.post('/api/validateDailyScript', (req, res) => {
   try {

@@ -1,8 +1,4 @@
-// src/services/geminiService.ts
-// Final, production-grade. TS5 / Vite7. ESM-only. Client-safe env access via import.meta.env.VITE_*.
-
-import { GoogleGenAI, Type } from '@google/genai';
-import type { GenerateContentResponse, GenerateImagesResponse } from '@google/genai';
+// Replacement geminiService.ts - client adapter
 import type { DailyScript, DailyScriptMode } from '../types/dailyScript';
 import type {
   LanguageLevel,
@@ -25,7 +21,6 @@ import type {
   UploadPack,
 } from '../types';
 
-// IMPORTANT: these are RUNTIME values, not just types.
 import {
   createLessonPlanPrompt,
   createBookletPrompt,
@@ -47,7 +42,6 @@ export const MODELS = {
 } as const;
 
 const ERRORS = {
-  NO_API_KEY: 'API key not found',
   PLAN_FAIL: 'Plan generation failed',
   BOOKLET_FAIL: 'Booklet generation failed',
   TOPIC_FAIL: 'Topic suggestions failed',
@@ -65,10 +59,6 @@ const ERRORS = {
 
 type JsonValue = unknown;
 
-/* ---------------------------
-   Utilities
---------------------------- */
-
 function safeJsonParse<T extends JsonValue>(raw: string, label: string): T {
   const cleaned = String(raw ?? '')
     .trim()
@@ -78,24 +68,22 @@ function safeJsonParse<T extends JsonValue>(raw: string, label: string): T {
   try {
     return JSON.parse(cleaned) as T;
   } catch {
-    // try to salvage embedded json
-  }
-  const start = cleaned.search(/[\{\[]/);
-  const end = Math.max(cleaned.lastIndexOf('}'), cleaned.lastIndexOf(']'));
-  if (start >= 0 && end > start) {
-    const slice = cleaned.slice(start, end + 1);
-    try {
-      return JSON.parse(slice) as T;
-    } catch {
-      // fallthrough
+    const start = cleaned.search(/[\{\[]/);
+    const end = Math.max(cleaned.lastIndexOf('}'), cleaned.lastIndexOf(']'));
+    if (start >= 0 && end > start) {
+      const slice = cleaned.slice(start, end + 1);
+      try {
+        return JSON.parse(slice) as T;
+      } catch {
+        // fallthrough
+      }
     }
   }
   throw new Error(`Invalid ${label} JSON`);
 }
 
-function getTextSafe(response: GenerateContentResponse): string {
-  // @google/genai exposes .text on responses (see official docs).
-  return String((response as any)?.text ?? '');
+function getTextSafe(response: any): string {
+  return String(response?.text ?? response ?? '');
 }
 
 function toContents(input: string | Array<any>) {
@@ -118,18 +106,17 @@ async function withRetry<T>(fn: () => Promise<T>, label: string, retries = 2): P
   }
 }
 
-function resolveApiKey(): string | undefined {
-  // Client-side only: use Vite-exposed envs
-  return (
-    (import.meta as any)?.env?.VITE_GOOGLE_GENAI_API_KEY ||
-    (import.meta as any)?.env?.VITE_GEMINI_API_KEY
-  );
-}
-
-function getAiClient(): GoogleGenAI {
-  const apiKey = resolveApiKey();
-  if (!apiKey) throw new Error(ERRORS.NO_API_KEY);
-  return new GoogleGenAI({ apiKey });
+async function serverPost(path: string, body: any) {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`Server ${path} error ${res.status}: ${txt}`);
+  }
+  return res.json();
 }
 
 const WPM_MAP: Record<string, number> = { veryslow: 105, slow: 125, natural: 145, fast: 165 };
@@ -144,7 +131,7 @@ const getDayOfYearUTC = () => {
 };
 
 /* ---------------------------
-   Public API
+   Public API (forward to server)
 --------------------------- */
 
 export async function generatePlan(
@@ -163,7 +150,6 @@ export async function generatePlan(
   targetLanguage: TargetLanguage,
   teachingTechnique: TeachingTechnique
 ): Promise<string> {
-  const ai = getAiClient();
   const prompt = createLessonPlanPrompt(
     level,
     topic,
@@ -180,11 +166,11 @@ export async function generatePlan(
     targetLanguage,
     teachingTechnique
   );
-  const response = await withRetry(
-    () => ai.models.generateContent({ model: MODELS.TEXT, contents: toContents(prompt) }),
+  const res = await withRetry(
+    () => serverPost('/api/generate', { prompt, model: MODELS.TEXT }),
     'generatePlan'
   );
-  const text = getTextSafe(response).trim();
+  const text = getTextSafe(res).trim();
   if (!text) throw new Error(ERRORS.PLAN_FAIL);
   return text;
 }
@@ -230,7 +216,6 @@ export async function* generateBookletStream(
     };
   }>
 ): AsyncGenerator<string> {
-  const ai = getAiClient();
   const prompt = createBookletPrompt(
     args.level,
     args.topic,
@@ -265,15 +250,13 @@ export async function* generateBookletStream(
     args.targetLanguage,
     args.core_audio_srt
   );
-  const stream: AsyncIterable<GenerateContentResponse> = await withRetry(
-    () =>
-      ai.models.generateContentStream({ model: MODELS.TEXT_STREAM, contents: toContents(prompt) }),
-    'generateBookletStream'
+  // Server currently provides a non-streaming booklet endpoint; fetch full text and yield once.
+  const res = await withRetry(
+    () => serverPost('/api/generateBooklet', { prompt }),
+    'generateBooklet'
   );
-  for await (const chunk of stream) {
-    const piece = String((chunk as any)?.text ?? '').trim();
-    if (piece) yield piece;
-  }
+  const text = String(res?.text ?? '').trim();
+  if (text) yield text;
 }
 
 export async function generateChannelTrailer(
@@ -284,7 +267,6 @@ export async function generateChannelTrailer(
   host1Persona: string,
   host2Persona: string
 ): Promise<string> {
-  const ai = getAiClient();
   const prompt = createChannelTrailerPrompt(
     channelDescription,
     targetAudience,
@@ -293,11 +275,11 @@ export async function generateChannelTrailer(
     host1Persona,
     host2Persona
   );
-  const response = await withRetry(
-    () => ai.models.generateContent({ model: MODELS.TEXT, contents: toContents(prompt) }),
+  const res = await withRetry(
+    () => serverPost('/api/generate', { prompt, model: MODELS.TEXT }),
     'generateChannelTrailer'
   );
-  const text = getTextSafe(response).trim();
+  const text = getTextSafe(res).trim();
   if (!text) throw new Error(ERRORS.TRAILER_FAIL);
   return text;
 }
@@ -310,7 +292,6 @@ export async function generateFeaturedVideo(
   host1Persona: string,
   host2Persona: string
 ): Promise<string> {
-  const ai = getAiClient();
   const prompt = createFeaturedVideoPrompt(
     channelDescription,
     targetAudience,
@@ -319,36 +300,27 @@ export async function generateFeaturedVideo(
     host1Persona,
     host2Persona
   );
-  const response = await withRetry(
-    () => ai.models.generateContent({ model: MODELS.TEXT, contents: toContents(prompt) }),
+  const res = await withRetry(
+    () => serverPost('/api/generate', { prompt, model: MODELS.TEXT }),
     'generateFeaturedVideo'
   );
-  const text = getTextSafe(response).trim();
+  const text = getTextSafe(res).trim();
   if (!text) throw new Error(ERRORS.FEATURED_VIDEO_FAIL);
   return text;
 }
 
 export const suggestTopics = async (level: LanguageLevel): Promise<string[]> => {
-  const ai = getAiClient();
   const prompt = createTopicSuggestionPrompt(level);
-  const response = await withRetry(
-    () =>
-      ai.models.generateContent({
-        model: MODELS.TEXT,
-        contents: toContents(prompt),
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: { topics: { type: Type.ARRAY, items: { type: Type.STRING } } },
-            required: ['topics'],
-          },
-        },
-      }),
+  const res = await withRetry(
+    () => serverPost('/api/generate', { prompt, model: MODELS.TEXT }),
     'suggestTopics'
   );
-  const data = safeJsonParse<{ topics: string[] }>(getTextSafe(response), 'topics');
-  if (Array.isArray(data.topics)) return data.topics;
+  try {
+    const data = safeJsonParse<{ topics: string[] }>(getTextSafe(res), 'topics');
+    if (Array.isArray((data as any).topics)) return (data as any).topics;
+  } catch (e) {
+    // fallthrough
+  }
   throw new Error(ERRORS.TOPIC_FAIL);
 };
 
@@ -356,56 +328,24 @@ export const generateGlossary = async (
   content: string,
   level: LanguageLevel
 ): Promise<{ term: string; definition: string }[]> => {
-  const ai = getAiClient();
   const prompt = createGlossaryPrompt(content, level);
-  const response = await withRetry(
-    () =>
-      ai.models.generateContent({
-        model: MODELS.TEXT,
-        contents: toContents(prompt),
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              glossary: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: { term: { type: Type.STRING }, definition: { type: Type.STRING } },
-                  required: ['term', 'definition'],
-                },
-              },
-            },
-            required: ['glossary'],
-          },
-        },
-      }),
+  const res = await withRetry(
+    () => serverPost('/api/generate', { prompt, model: MODELS.TEXT }),
     'generateGlossary'
   );
-  const result = safeJsonParse<{ glossary: { term: string; definition: string }[] }>(
-    getTextSafe(response),
+  const parsed = safeJsonParse<{ glossary: { term: string; definition: string }[] }>(
+    getTextSafe(res),
     'glossary'
   );
-  if (Array.isArray(result.glossary)) return result.glossary;
+  if (Array.isArray((parsed as any).glossary)) return (parsed as any).glossary;
   throw new Error(ERRORS.GLOSSARY_FAIL);
 };
 
 export const generateCoverImage = async (title: string, topic: string): Promise<string> => {
-  const ai = getAiClient();
-  const prompt = createCoverImagePrompt(title, topic);
-  const response: GenerateImagesResponse = await withRetry(
-    () =>
-      ai.models.generateImages({
-        model: MODELS.IMAGE,
-        prompt,
-        config: { numberOfImages: 1, outputMimeType: 'image/jpeg', aspectRatio: '4:3' },
-      }),
-    'generateCoverImage'
+  // Image generation must run on the server. Implement /api/generateImage or similar server endpoint.
+  throw new Error(
+    'generateCoverImage must be executed on the server. Implement a server-side image generation endpoint.'
   );
-  const bytes = (response as any)?.generatedImages?.[0]?.image?.imageBytes;
-  if (!bytes) throw new Error(ERRORS.IMAGE_FAIL);
-  return bytes;
 };
 
 export const refineScriptSelection = async (
@@ -415,7 +355,6 @@ export const refineScriptSelection = async (
   host2Persona: string,
   fullContext: { [key in Tab]?: string }
 ): Promise<string> => {
-  const ai = getAiClient();
   const prompt = createRefineSelectionPrompt(
     selection,
     command,
@@ -423,11 +362,11 @@ export const refineScriptSelection = async (
     host2Persona,
     fullContext
   );
-  const response = await withRetry(
-    () => ai.models.generateContent({ model: MODELS.TEXT, contents: toContents(prompt) }),
+  const res = await withRetry(
+    () => serverPost('/api/generate', { prompt, model: MODELS.TEXT }),
     'refineScriptSelection'
   );
-  const text = getTextSafe(response).trim();
+  const text = getTextSafe(res).trim();
   if (!text) throw new Error(ERRORS.SCRIPT_REFINE_FAIL);
   return text;
 };
@@ -447,7 +386,7 @@ async function mapLimit<T, R>(
       if (idx >= arr.length) break;
 
       const item = arr[idx];
-      if (item === undefined) continue; // برای TS سخت‌گیر
+      if (item === undefined) continue;
       ret[idx] = await fn(item);
     }
   });
@@ -459,52 +398,10 @@ async function mapLimit<T, R>(
 export const generateIllustrations = async (
   bookletContent: string
 ): Promise<{ id: string; imageBytes: string }[]> => {
-  const ai = getAiClient();
-  const illustrationPrompt = createIllustrationPromptsPrompt(bookletContent);
-  const promptResponse = await withRetry(
-    () =>
-      ai.models.generateContent({
-        model: MODELS.TEXT,
-        contents: toContents(illustrationPrompt),
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              prompts: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: { id: { type: Type.STRING }, prompt: { type: Type.STRING } },
-                  required: ['id', 'prompt'],
-                },
-              },
-            },
-            required: ['prompts'],
-          },
-        },
-      }),
-    'generateIllustrationPrompts'
+  // Illustration/image generation must run on the server. Implement server endpoints to support this flow.
+  throw new Error(
+    'generateIllustrations must be executed on the server. Implement a server-side image generation endpoint.'
   );
-  const { prompts } = safeJsonParse<{ prompts: { id: string; prompt: string }[] }>(
-    getTextSafe(promptResponse),
-    'illustration prompts'
-  );
-  return mapLimit(prompts, 3, async ({ id, prompt }) => {
-    const finalPrompt = `A vibrant, friendly educational illustration for an ESL booklet. ${prompt}`;
-    const imageResponse = await withRetry(
-      () =>
-        ai.models.generateImages({
-          model: MODELS.IMAGE,
-          prompt: finalPrompt,
-          config: { numberOfImages: 1, outputMimeType: 'image/jpeg', aspectRatio: '16:9' },
-        }),
-      `generateImage:${id}`
-    );
-    const imageBytes = (imageResponse as any)?.generatedImages?.[0]?.image?.imageBytes;
-    if (!imageBytes) throw new Error(`Image generation failed for id: ${id}`);
-    return { id, imageBytes };
-  });
 };
 
 export type PronunciationFeedback = {
@@ -518,37 +415,12 @@ export const analyzePronunciation = async (
   originalText: string,
   userTranscript: string
 ): Promise<PronunciationFeedback> => {
-  const ai = getAiClient();
   const prompt = createPronunciationAnalysisPrompt(originalText, userTranscript);
-  const response = await withRetry(
-    () =>
-      ai.models.generateContent({
-        model: MODELS.TEXT,
-        contents: toContents(prompt),
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              overallScore: { type: Type.NUMBER },
-              feedback: { type: Type.STRING },
-              mispronouncedWords: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: { expected: { type: Type.STRING }, actual: { type: Type.STRING } },
-                  required: ['expected', 'actual'],
-                },
-              },
-              positivePoints: { type: Type.ARRAY, items: { type: Type.STRING } },
-            },
-            required: ['overallScore', 'feedback', 'mispronouncedWords', 'positivePoints'],
-          },
-        },
-      }),
+  const res = await withRetry(
+    () => serverPost('/api/generate', { prompt, model: MODELS.TEXT }),
     'analyzePronunciation'
   );
-  return safeJsonParse<PronunciationFeedback>(getTextSafe(response), 'Pronunciation Feedback');
+  return safeJsonParse<PronunciationFeedback>(getTextSafe(res), 'Pronunciation Feedback');
 };
 
 export const synthesizeLearnerDNA = async (
@@ -556,60 +428,13 @@ export const synthesizeLearnerDNA = async (
   learnerInterests: string[],
   previousContent: PreviousContentItem[]
 ): Promise<LearnerDNA> => {
-  const ai = getAiClient();
   const prompt = createLearnerDNAPrompt(performanceData, learnerInterests, previousContent);
-  const response = await withRetry(
-    () =>
-      ai.models.generateContent({
-        model: MODELS.TEXT,
-        contents: toContents(prompt),
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              strengths: { type: Type.ARRAY, items: { type: Type.STRING } },
-              persistentWeaknesses: { type: Type.ARRAY, items: { type: Type.STRING } },
-              inferredInterests: { type: Type.ARRAY, items: { type: Type.STRING } },
-              nextRecommendedSteps: { type: Type.ARRAY, items: { type: Type.STRING } },
-            },
-            required: [
-              'strengths',
-              'persistentWeaknesses',
-              'inferredInterests',
-              'nextRecommendedSteps',
-            ],
-          },
-        },
-      }),
+  const res = await withRetry(
+    () => serverPost('/api/generate', { prompt, model: MODELS.TEXT }),
     'synthesizeLearnerDNA'
   );
-  return safeJsonParse<LearnerDNA>(getTextSafe(response), 'Learner DNA');
+  return safeJsonParse<LearnerDNA>(getTextSafe(res), 'Learner DNA');
 };
-
-const SEO_BUNDLE_SCHEMA = {
-  type: Type.OBJECT,
-  properties: {
-    seoTitle: { type: Type.STRING },
-    seoDescription: { type: Type.STRING },
-    seoTags: { type: Type.ARRAY, items: { type: Type.STRING } },
-    primaryKeyword: { type: Type.STRING },
-    chapters: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: { at: { type: Type.STRING }, title: { type: Type.STRING } },
-        required: ['at', 'title'],
-      },
-    },
-    filenames: {
-      type: Type.OBJECT,
-      properties: { video: { type: Type.STRING }, thumbnail: { type: Type.STRING } },
-      required: ['video', 'thumbnail'],
-    },
-  },
-  required: ['seoTitle', 'seoDescription', 'seoTags', 'primaryKeyword', 'filenames'],
-} as const;
 
 export async function generateSeoBundle(params: {
   topic: string;
@@ -620,14 +445,9 @@ export async function generateSeoBundle(params: {
   srtText?: string;
   targetLanguage: TargetLanguage;
 }): Promise<SeoBundle> {
-  const ai = getAiClient();
   const srtHint =
     params.srtText && params.srtText.trim().length > 0
-      ? `Use THIS transcript as the source of truth:
----SRT_CORE---
-${params.srtText.slice(0, 20000)}
----END---
-`
+      ? `Use THIS transcript as the source of truth:\n---SRT_CORE---\n${params.srtText.slice(0, 20000)}\n---END---\n`
       : '';
   const prompt = `
 You are a YouTube SEO pack generator for an ESL educational podcast channel.
@@ -648,19 +468,11 @@ Rules:
 - Filenames kebab-case including main keyword.
 Return a single JSON that validates the provided schema.
 `.trim();
-  const response = await withRetry(
-    () =>
-      ai.models.generateContent({
-        model: MODELS.TEXT,
-        contents: toContents(prompt),
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: SEO_BUNDLE_SCHEMA as any,
-        },
-      }),
+  const res = await withRetry(
+    () => serverPost('/api/generate', { prompt, model: MODELS.TEXT }),
     'generateSeoBundle'
   );
-  const json = safeJsonParse<SeoBundle>(getTextSafe(response), 'SEO Bundle');
+  const json = safeJsonParse<SeoBundle>(getTextSafe(res), 'SEO Bundle');
   if (!json) throw new Error(ERRORS.SEO_FAIL);
   return json;
 }
@@ -688,174 +500,6 @@ Story: [Hook, Context, Conflict, Action, Resolution, Reflection].
 Conversation: participants (2–3, roles), scenario/goal, turn_budget by duration.
 Return a single JSON object that validates the schema.`;
 
-const DAILY_SCRIPT_RESPONSE_SCHEMA = {
-  type: Type.OBJECT,
-  properties: {
-    meta: {
-      type: Type.OBJECT,
-      properties: {
-        date_iso: { type: Type.STRING },
-        day_index: { type: Type.INTEGER },
-        mode: { type: Type.STRING, enum: ['Story', 'Podcast', 'Conversation'] },
-        level: { type: Type.STRING, enum: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] },
-        duration_minutes: { type: Type.INTEGER },
-        pacing_wpm: { type: Type.INTEGER },
-        accent: { type: Type.STRING },
-        target_language: { type: Type.STRING },
-        seed: { type: Type.STRING },
-        title: { type: Type.STRING },
-        topic: { type: Type.STRING },
-        technique_of_day: { type: Type.STRING },
-      },
-      required: [
-        'date_iso',
-        'mode',
-        'level',
-        'duration_minutes',
-        'pacing_wpm',
-        'title',
-        'topic',
-        'technique_of_day',
-      ],
-    },
-    technique_plan: {
-      type: Type.OBJECT,
-      properties: {
-        explain: { type: Type.STRING },
-        why_it_works: { type: Type.STRING },
-        how_today_uses_it: { type: Type.STRING },
-      },
-      required: ['explain', 'why_it_works', 'how_today_uses_it'],
-    },
-    outline: {
-      type: Type.OBJECT,
-      properties: {
-        sections: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              name: { type: Type.STRING },
-              goal: { type: Type.STRING },
-              target_seconds: { type: Type.NUMBER },
-              target_sentences: { type: Type.INTEGER },
-            },
-            required: ['name', 'target_seconds'],
-          },
-        },
-      },
-      required: ['sections'],
-    },
-    script: {
-      type: Type.OBJECT,
-      properties: {
-        blocks: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              section: { type: Type.STRING },
-              type: { type: Type.STRING, enum: ['narration', 'dialogue', 'instruction'] },
-              speaker: { type: Type.STRING },
-              text: { type: Type.STRING },
-              connectors_used: { type: Type.ARRAY, items: { type: Type.STRING } },
-              repeats: { type: Type.ARRAY, items: { type: Type.STRING } },
-            },
-            required: ['section', 'type', 'text'],
-          },
-        },
-      },
-      required: ['blocks'],
-    },
-    practice: {
-      type: Type.OBJECT,
-      properties: {
-        active_recall: { type: Type.ARRAY, items: { type: Type.STRING } },
-        micro_output_prompt: { type: Type.STRING },
-        deliberate_focus: { type: Type.STRING },
-      },
-      required: ['active_recall', 'micro_output_prompt'],
-    },
-    shadowing: {
-      type: Type.OBJECT,
-      properties: {
-        snippet_text: { type: Type.STRING },
-        start_sec: { type: Type.NUMBER },
-        end_sec: { type: Type.NUMBER },
-        tips: { type: Type.STRING },
-      },
-      required: ['snippet_text', 'start_sec', 'end_sec'],
-    },
-    review: {
-      type: Type.OBJECT,
-      properties: {
-        spaced_items: { type: Type.ARRAY, items: { type: Type.STRING } },
-        from_review_queue: { type: Type.ARRAY, items: { type: Type.STRING } },
-      },
-      required: ['spaced_items'],
-    },
-    glossary: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          chunk: { type: Type.STRING },
-          level: { type: Type.STRING },
-          definition_simple: { type: Type.STRING },
-          example: { type: Type.STRING },
-        },
-        required: ['chunk', 'definition_simple', 'example'],
-      },
-    },
-    timing: {
-      type: Type.OBJECT,
-      properties: {
-        wpm_estimate: { type: Type.NUMBER },
-        cues: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              start: { type: Type.NUMBER },
-              end: { type: Type.NUMBER },
-              text: { type: Type.STRING },
-            },
-            required: ['start', 'end', 'text'],
-          },
-        },
-      },
-      required: ['wpm_estimate'],
-    },
-    qa: {
-      type: Type.OBJECT,
-      properties: {
-        avg_sentence_length: { type: Type.NUMBER },
-        connectors_ok: { type: Type.BOOLEAN },
-        repetition_ok: { type: Type.BOOLEAN },
-        duration_fit_ok: { type: Type.BOOLEAN },
-      },
-      required: ['avg_sentence_length', 'connectors_ok', 'repetition_ok', 'duration_fit_ok'],
-    },
-    notes: {
-      type: Type.OBJECT,
-      properties: { show_notes: { type: Type.STRING }, teaser: { type: Type.STRING } },
-      additionalProperties: false,
-    },
-  },
-  required: [
-    'meta',
-    'technique_plan',
-    'outline',
-    'script',
-    'practice',
-    'shadowing',
-    'review',
-    'glossary',
-    'timing',
-    'qa',
-  ],
-} as const;
-
 const TECHNIQUES = [
   'Comprehensible Input',
   'Active Recall',
@@ -867,36 +511,7 @@ const TECHNIQUES = [
 ] as const;
 
 const createDailyScriptPrompt = (params: any) =>
-  `
-Generate a DAILY ESL TEACHING SCRIPT as a SINGLE JSON object that VALIDATES against the Structured Output schema.
-
-INPUTS:
-date_iso: ${params.date_iso}
-day_index: ${params.day_index}
-mode: ${params.mode}
-level: ${params.level}
-duration_minutes: ${params.duration_minutes}
-pacing_wpm: ${params.pacing_wpm}
-accent: ${params.accent}
-target_language: ${params.target_language}
-seed: ${params.seed}
-title: ${params.title}
-topic: ${params.topic}
-technique_of_day: ${params.technique_of_day}
-
-performance_data: ${JSON.stringify(params.performance_data || {})}
-learner_interests: ${JSON.stringify(params.learner_interests || [])}
-review_queue: ${JSON.stringify(params.review_queue || [])}
-supplemental_text: ${params.supplemental_text || ''}
-
-REQUIREMENTS:
-- Follow the system pedagogy and the mode structure.
-- Duration controls allocation; compute target_seconds per section.
-- CEFR-appropriate connectors and sentence lengths.
-- Include: technique_plan, outline.sections, script.blocks, practice, shadowing, review, glossary, timing, qa, notes (optional).
-- If supplemental_text is non-empty, derive topic/chunks from it and adapt the script accordingly.
-- Output ONLY JSON.
-`.trim();
+  `\nGenerate a DAILY ESL TEACHING SCRIPT as a SINGLE JSON object that VALIDATES against the Structured Output schema.\n\nINPUTS:\ndate_iso: ${params.date_iso}\nday_index: ${params.day_index}\nmode: ${params.mode}\nlevel: ${params.level}\nduration_minutes: ${params.duration_minutes}\npacing_wpm: ${params.pacing_wpm}\naccent: ${params.accent}\ntarget_language: ${params.target_language}\nseed: ${params.seed}\ntitle: ${params.title}\ntopic: ${params.topic}\ntechnique_of_day: ${params.technique_of_day}\n\nperformance_data: ${JSON.stringify(params.performance_data || {})}\nlearner_interests: ${JSON.stringify(params.learner_interests || [])}\nreview_queue: ${JSON.stringify(params.review_queue || [])}\nsupplemental_text: ${params.supplemental_text || ''}\n\nREQUIREMENTS:\n- Follow the system pedagogy and the mode structure.\n- Duration controls allocation; compute target_seconds per section.\n- CEFR-appropriate connectors and sentence lengths.\n- Include: technique_plan, outline.sections, script.blocks, practice, shadowing, review, glossary, timing, qa, notes (optional).\n- If supplemental_text is non-empty, derive topic/chunks from it and adapt the script accordingly.\n- Output ONLY JSON.\n`.trim();
 
 export interface DailyScriptArgs {
   date_iso: string;
@@ -920,7 +535,6 @@ export interface DailyScriptArgs {
 }
 
 export async function generateDailyScript(args: DailyScriptArgs): Promise<DailyScript> {
-  const ai = getAiClient();
   const dayIndex = getDayOfYearUTC();
   const promptParams = {
     ...args,
@@ -930,20 +544,15 @@ export async function generateDailyScript(args: DailyScriptArgs): Promise<DailyS
     technique_of_day: TECHNIQUES[(dayIndex - 1) % TECHNIQUES.length],
   };
   const prompt = createDailyScriptPrompt(promptParams);
-  const response = await withRetry(
+  const res = await withRetry(
     () =>
-      ai.models.generateContent({
-        model: MODELS.TEXT,
-        contents: toContents(prompt),
-        config: {
-          systemInstruction: DAILY_SCRIPT_SYSTEM_INSTRUCTIONS,
-          responseMimeType: 'application/json',
-          responseSchema: DAILY_SCRIPT_RESPONSE_SCHEMA as any,
-        },
+      serverPost('/api/generateDailyScript', {
+        prompt,
+        systemInstruction: DAILY_SCRIPT_SYSTEM_INSTRUCTIONS,
       }),
     'generateDailyScript'
   );
-  const jsonText = getTextSafe(response).trim();
+  const jsonText = getTextSafe(res).trim();
   if (!jsonText) throw new Error(ERRORS.DAILY_SCRIPT_FAIL);
   return safeJsonParse<DailyScript>(jsonText, 'Daily Script');
 }
